@@ -83,8 +83,6 @@ export async function POST(req: NextRequest) {
     const grandTotal = itemsWithTotal.reduce((s, i) => s + i.total, 0)
 
     const year = new Date().getFullYear()
-    const notaRows = await sql`SELECT public.generate_no_nota(${year}) as no_nota`
-    const noNota = notaRows[0].no_nota as string
 
     const userRows = await sql`SELECT full_name FROM users WHERE id = ${session.sub}`
     const submittedByFullName = userRows[0]?.full_name ?? null
@@ -96,27 +94,60 @@ export async function POST(req: NextRequest) {
         ? [{ url: file_url, public_id: file_public_id ?? '', name: file_name ?? '' }]
         : null
 
-    const result = await sql`
-      INSERT INTO pengajuan (
-        no_nota, tanggal, divisi,
-        rekening_sumber, bank_sumber, nama_sumber,
-        rekening_penerima, bank_penerima, nama_penerima,
-        items, grand_total, grand_total_terbilang,
-        file_url, file_public_id, file_name, files,
-        submitted_by, submitted_by_username, submitted_by_full_name,
-        signature_user, keterangan, status
-      ) VALUES (
-        ${noNota}, ${tanggal}, ${divisi ?? null},
-        ${rekening_sumber ?? null}, ${bank_sumber ?? null}, ${nama_sumber ?? null},
-        ${rekening_penerima ?? null}, ${bank_penerima ?? null}, ${nama_penerima ?? null},
-        ${JSON.stringify(itemsWithTotal)}, ${grandTotal}, ${angkaTerbilang(grandTotal)},
-        ${filesArray?.[0]?.url ?? null}, ${filesArray?.[0]?.public_id ?? null}, ${filesArray?.[0]?.name ?? null},
-        ${filesArray ? JSON.stringify(filesArray) : null},
-        ${session.sub}, ${session.username}, ${submittedByFullName},
-        ${signature_user ?? null}, ${keterangan ?? null}, 'pending'
+    // generate_no_nota() reserves the next counter atomically, but if nota_counter
+    // ever drifts behind what's actually stored in pengajuan (manual inserts, restores,
+    // deleted rows, etc.) it can hand out a number that already exists. Retry a few
+    // times on a unique-violation of no_nota instead of failing the whole request.
+    const MAX_NOTA_RETRIES = 5
+    let result: { id: string; no_nota: string }[] | undefined
+    let noNota = ''
+
+    for (let attempt = 1; attempt <= MAX_NOTA_RETRIES; attempt++) {
+      const notaRows = await sql`SELECT public.generate_no_nota(${year}) as no_nota`
+      noNota = notaRows[0].no_nota as string
+
+      try {
+        result = await sql`
+          INSERT INTO pengajuan (
+            no_nota, tanggal, divisi,
+            rekening_sumber, bank_sumber, nama_sumber,
+            rekening_penerima, bank_penerima, nama_penerima,
+            items, grand_total, grand_total_terbilang,
+            file_url, file_public_id, file_name, files,
+            submitted_by, submitted_by_username, submitted_by_full_name,
+            signature_user, keterangan, status
+          ) VALUES (
+            ${noNota}, ${tanggal}, ${divisi ?? null},
+            ${rekening_sumber ?? null}, ${bank_sumber ?? null}, ${nama_sumber ?? null},
+            ${rekening_penerima ?? null}, ${bank_penerima ?? null}, ${nama_penerima ?? null},
+            ${JSON.stringify(itemsWithTotal)}, ${grandTotal}, ${angkaTerbilang(grandTotal)},
+            ${filesArray?.[0]?.url ?? null}, ${filesArray?.[0]?.public_id ?? null}, ${filesArray?.[0]?.name ?? null},
+            ${filesArray ? JSON.stringify(filesArray) : null},
+            ${session.sub}, ${session.username}, ${submittedByFullName},
+            ${signature_user ?? null}, ${keterangan ?? null}, 'pending'
+          )
+          RETURNING id, no_nota
+        ` as { id: string; no_nota: string }[]
+        break
+      } catch (err: unknown) {
+        const pgErr = err as { code?: string; constraint?: string }
+        const isDuplicateNoNota =
+          pgErr?.code === '23505' &&
+          (pgErr?.constraint === 'pengajuan_no_nota_key' || String(err).includes('pengajuan_no_nota_key'))
+
+        if (isDuplicateNoNota && attempt < MAX_NOTA_RETRIES) {
+          continue // no_nota collided (counter out of sync) — regenerate and retry
+        }
+        throw err
+      }
+    }
+
+    if (!result) {
+      return NextResponse.json(
+        { error: 'Gagal membuat nomor nota unik setelah beberapa percobaan. Coba lagi.' },
+        { status: 500 }
       )
-      RETURNING id, no_nota
-    `
+    }
 
     // Push notif ke manager
     import('@/lib/webpush').then(({ sendPushToRoles }) => {
