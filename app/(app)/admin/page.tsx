@@ -6,6 +6,7 @@ import { formatCurrency, formatDateTime } from '@/lib/utils'
 import { Shield, Filter, RefreshCw, CreditCard, Plus, Pencil, Trash2, X, Check, Loader2, ClipboardList, Users, KeyRound, Eye, EyeOff } from 'lucide-react'
 import DetailModal from '@/components/DetailModal'
 import { ACCENT } from '@/lib/constants'
+import { getPhase } from '@/lib/freeze'
 import toast from 'react-hot-toast'
 import { StatusBadge, Field } from '@/components/ui/Helpers'
 
@@ -510,9 +511,11 @@ function TabRekening({ onAdd, onEdit, onDelete, refreshKey }: {
             style={{ border: '1px solid var(--border)', color: 'var(--text-2)' }}>
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Refresh
           </button>
-          <button onClick={onAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold !text-white" style={{ background: ACCENT }}>
-            <Plus className="w-4 h-4" />Tambah
-          </button>
+          {getPhase() === 'open' && (
+            <button onClick={onAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold !text-white" style={{ background: ACCENT }}>
+              <Plus className="w-4 h-4" />Tambah
+            </button>
+          )}
         </div>
       </div>
       <div className="glass rounded-2xl overflow-hidden">
@@ -546,16 +549,20 @@ function TabRekening({ onAdd, onEdit, onDelete, refreshKey }: {
                       <td className="px-5 py-3.5 text-sm" style={{ color: 'var(--text-2)' }}>{r.nama}</td>
                       <td className="px-5 py-3.5 text-xs" style={{ color: 'var(--text-4)' }}>{fmtDate(r.created_at)}</td>
                       <td className="px-5 py-3.5">
-                        <button onClick={() => onEdit(r)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium"
-                          style={{ color: ACCENT, background: 'var(--accent-soft)', border: '1px solid rgba(79,110,247,0.2)' }}>
-                          <Pencil className="w-3.5 h-3.5" /> Edit
-                        </button>
+                        {getPhase() === 'open' && (
+                          <button onClick={() => onEdit(r)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium"
+                            style={{ color: ACCENT, background: 'var(--accent-soft)', border: '1px solid rgba(79,110,247,0.2)' }}>
+                            <Pencil className="w-3.5 h-3.5" /> Edit
+                          </button>
+                        )}
                       </td>
                       <td className="px-5 py-3.5">
-                        <button onClick={() => onDelete(r)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium"
-                          style={{ color: '#ef4444', background: '#fef2f2', border: '1px solid #fecaca' }}>
-                          <Trash2 className="w-3.5 h-3.5" /> Hapus
-                        </button>
+                        {getPhase() === 'open' && (
+                          <button onClick={() => onDelete(r)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium"
+                            style={{ color: '#ef4444', background: '#fef2f2', border: '1px solid #fecaca' }}>
+                            <Trash2 className="w-3.5 h-3.5" /> Hapus
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -571,7 +578,7 @@ function TabRekening({ onAdd, onEdit, onDelete, refreshKey }: {
                       <p className="font-mono text-sm font-semibold mt-1" style={{ color: 'var(--text-1)' }}>{r.no_rekening}</p>
                       <p className="text-xs mt-0.5" style={{ color: 'var(--text-3)' }}>{r.nama}</p>
                     </div>
-                    <div className="flex gap-2 ml-3 shrink-0">
+                    <div className={getPhase() === 'open' ? 'flex gap-2 ml-3 shrink-0' : 'hidden'}>
                       <button onClick={() => onEdit(r)} className="p-2 rounded-lg"
                         style={{ color: ACCENT, background: 'var(--accent-soft)', border: '1px solid rgba(79,110,247,0.2)' }}>
                         <Pencil className="w-3.5 h-3.5" />
@@ -610,11 +617,13 @@ function TabUser({ myRole, onResetPw, onDelete, onAdd, refreshKey }: {
   useEffect(() => { load() }, [load, refreshKey])
 
   const canResetPw = (u: UserRow) => {
+    if (getPhase() !== 'open') return false
     if (myRole === 'manager') return ['admin', 'user'].includes(u.role)
     if (myRole === 'admin')   return u.role === 'user'
     return false
   }
   const canDelete = (u: UserRow) => {
+    if (getPhase() !== 'open') return false
     if (myRole === 'manager') return ['admin', 'user'].includes(u.role)
     if (myRole === 'admin')   return u.role === 'user'
     return false
@@ -634,10 +643,12 @@ function TabUser({ myRole, onResetPw, onDelete, onAdd, refreshKey }: {
             style={{ border: '1px solid var(--border)', color: 'var(--text-2)' }}>
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Refresh
           </button>
-          <button onClick={onAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold !text-white" style={{ background: ACCENT }}>
-            <Plus className="w-4 h-4" />
-            Tambah
-          </button>
+          {getPhase() === 'open' && (
+            <button onClick={onAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold !text-white" style={{ background: ACCENT }}>
+              <Plus className="w-4 h-4" />
+              Tambah
+            </button>
+          )}
         </div>
       </div>
       <div className="glass rounded-2xl overflow-hidden">

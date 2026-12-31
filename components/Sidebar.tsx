@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import type { Profile } from '@/types'
 import toast from 'react-hot-toast'
 import { ACCENT } from '@/lib/constants'
+import { getPhase } from '@/lib/freeze'
 import {
   FileText, LayoutDashboard, ScrollText, History,
   Shield, LogOut, Menu, X, ChevronRight,
@@ -225,7 +226,7 @@ export default function Sidebar({ profile }: SidebarProps) {
     }
   }
 
-  const visibleNavItems = NAV_ITEMS.filter(i => i.roles.includes(profile.role))
+  const visibleNavItems = NAV_ITEMS.filter(i => i.roles.includes(profile.role) && !(i.href === '/pengajuan' && getPhase() !== 'open'))
   const bellColor = subscribed ? ACCENT : '#94a3b8'
 
   function SidebarContent() {
@@ -246,7 +247,7 @@ export default function Sidebar({ profile }: SidebarProps) {
         </div>
 
         {/* Profile pill */}
-        <button onClick={openNameModal} className="relative text-left mx-3 mt-3 px-4 py-3 rounded-xl transition-all"
+        <button onClick={openNameModal} disabled={getPhase() !== 'open'} className="relative text-left mx-3 mt-3 px-4 py-3 rounded-xl transition-all disabled:cursor-default"
           style={{ background: 'var(--accent-soft)', border: '1px solid rgba(79,110,247,0.1)' }}
           onMouseEnter={e => (e.currentTarget.style.border = '1px solid rgba(79,110,247,0.35)')}
           onMouseLeave={e => (e.currentTarget.style.border = '1px solid rgba(79,110,247,0.1)')}>
@@ -274,10 +275,12 @@ export default function Sidebar({ profile }: SidebarProps) {
           )}
 
           {/* Settings icon kanan bawah */}
-          <div className="absolute bottom-2 right-2 w-5 h-5 rounded-full flex items-center justify-center"
-            style={{ background: 'var(--surface)', border: '1px solid var(--border-soft)' }}>
-            <Settings className="w-3 h-3" style={{ color: '#8B4513' }} />
-          </div>
+          {getPhase() === 'open' && (
+            <div className="absolute bottom-2 right-2 w-5 h-5 rounded-full flex items-center justify-center"
+              style={{ background: 'var(--surface)', border: '1px solid var(--border-soft)' }}>
+              <Settings className="w-3 h-3" style={{ color: '#8B4513' }} />
+            </div>
+          )}
         </button>
 
         {/* Nav */}
@@ -306,7 +309,7 @@ export default function Sidebar({ profile }: SidebarProps) {
         <div className="px-3 py-3 space-y-1" style={{ borderTop: '1px solid var(--border-soft)' }}>
 
           {/* Daftarkan Fingerprint (mobile) / Daftarkan Passkey (desktop) */}
-          {passkeySupported && (
+          {passkeySupported && getPhase() === 'open' && (
             <button
               onClick={handleRegisterPasskey}
               disabled={passkeyLoading}
@@ -320,12 +323,14 @@ export default function Sidebar({ profile }: SidebarProps) {
             </button>
           )}
 
-          <button onClick={openPwModal}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium"
-            style={{ color: 'var(--text-3)' }}>
-            <KeyRound className="w-4 h-4" />
-            Ganti Password
-          </button>
+          {getPhase() === 'open' && (
+            <button onClick={openPwModal}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium"
+              style={{ color: 'var(--text-3)' }}>
+              <KeyRound className="w-4 h-4" />
+              Ganti Password
+            </button>
+          )}
           <button onClick={() => { setShowLogoutConfirm(true); setMobileOpen(false) }}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium"
             style={{ color: '#ef4444' }}>

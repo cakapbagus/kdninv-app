@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { verifyToken } from '@/lib/auth'
+import { getPhase, frozenResponseBody } from '@/lib/freeze'
 
 // Paths that are always public
 const PUBLIC_PATHS = ['/login', '/api/auth/login', '/api/cron/keep-alive', '/api/webauthn/login', '/manifest.webmanifest']
@@ -42,6 +43,21 @@ export async function middleware(request: NextRequest) {
     const response = NextResponse.redirect(url)
     response.cookies.delete('kdninv_session')
     return response
+  }
+
+  // Pembekuan sistem: blokir semua tulis API kecuali yang diizinkan per fase
+  if (pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+    const phase = getPhase()
+    if (phase !== 'open') {
+      const authAllowed = pathname === '/api/auth/logout'
+      const limitedAllowed =
+        phase === 'limited' &&
+        ((request.method === 'PATCH' && /^\/api\/pengajuan\/[^/]+$/.test(pathname)) ||
+          (request.method === 'POST' && pathname === '/api/upload' && payload.role === 'admin'))
+      if (!authAllowed && !limitedAllowed) {
+        return NextResponse.json(frozenResponseBody(phase), { status: 403 })
+      }
+    }
   }
 
   // Authenticated user hitting root or login → go to dashboard

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { sql } from '@/lib/db'
 import { generateSignature } from '@/lib/utils'
+import { getPhase, isEligibleLegacy, frozenResponseBody } from '@/lib/freeze'
 
 export async function PATCH(
   req: NextRequest,
@@ -18,6 +19,15 @@ export async function PATCH(
   const now = new Date().toISOString()
 
   if (session.role === 'user' && action !== 'edit') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+  const phase = getPhase()
+  if (phase !== 'open') {
+    const allowed = phase === 'limited' && ['approved', 'rejected', 'finished'].includes(action)
+    const target = allowed ? await sql`SELECT created_at, status FROM pengajuan WHERE id = ${id}` : []
+    if (!allowed || !target.length || !isEligibleLegacy(target[0].created_at, target[0].status)) {
+      return NextResponse.json(frozenResponseBody(phase), { status: 403 })
+    }
+  }
 
   try {
     if (action === 'approved') {

@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Ikut di-inline ke bundle browser saat build; ubah tanggal = build ulang
+  env: {
+    FREEZE_DATE: process.env.FREEZE_DATE ?? '',
+    HARD_FREEZE_DATE: process.env.HARD_FREEZE_DATE ?? '',
+  },
   images: {
     remotePatterns: [
       {

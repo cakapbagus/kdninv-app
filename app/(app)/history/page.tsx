@@ -6,6 +6,7 @@ import { Pengajuan } from '@/types'
 import { FileText, RefreshCw, Pencil } from 'lucide-react'
 import DetailModal from '@/components/DetailModal'
 import { ACCENT } from '@/lib/constants'
+import { getPhase } from '@/lib/freeze'
 import EditModal from '@/components/EditModal'
 import { StatusBadge } from '@/components/ui/Helpers'
 
@@ -86,7 +87,7 @@ export default function HistoryPage() {
                         {formatDateTime(p.submitted_at)}
                       </td>
                       <td className="px-3 py-3.5">
-                        {['pending', 'rejected'].includes(p.status) && (
+                        {getPhase() === 'open' && ['pending', 'rejected'].includes(p.status) && (
                           <button onClick={e => { e.stopPropagation(); setEditTarget(p) }}
                             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium"
                             style={{ color: ACCENT, background: 'var(--accent-soft)', border: '1px solid rgba(79,110,247,0.2)' }}>
@@ -119,7 +120,7 @@ export default function HistoryPage() {
                       {formatDateTime(p.submitted_at)}
                     </span>
                   </div>
-                  {['pending', 'rejected'].includes(p.status) && (
+                  {getPhase() === 'open' && ['pending', 'rejected'].includes(p.status) && (
                     <button onClick={e => { e.stopPropagation(); setEditTarget(p) }}
                       className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium"
                       style={{ color: ACCENT, background: 'var(--accent-soft)', border: '1px solid rgba(79,110,247,0.2)' }}>

@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic'
 import Img from 'next/image'
 import { KODEIN_LOGO_BASE64 } from '@/lib/logo-base64'
 import { ACCENT, MAX_UPLOAD_SIZE, ALLOWED_MIME_TYPES, STATUS_LABELS } from '@/lib/constants'
+import { getPhase, isEligibleLegacy } from '@/lib/freeze'
 import EditModal from '@/components/EditModal'
 import { StatusBadge } from '@/components/ui/Helpers'
 
@@ -189,6 +190,8 @@ export default function DetailModal({ pengajuan: p, onClose, showActions = false
   const [showAttachment, setShowAttachment] = useState(false)
   const [printing, setPrinting] = useState(false)
   const [showEdit, setShowEdit] = useState(false)
+  const phase = getPhase()
+  const canAct = phase === 'open' || (phase === 'limited' && isEligibleLegacy(p.created_at, p.status))
   const [showFinishForm, setShowFinishForm] = useState(false)
   // Simpan 1 file lokal (belum diupload) — upload terjadi saat konfirmasi
   const [finishLocalFile, setFinishLocalFile] = useState<{ file: File; previewUrl?: string } | null>(null)
@@ -345,7 +348,7 @@ export default function DetailModal({ pengajuan: p, onClose, showActions = false
             <StatusBadge status={p.status} />
           </div>
           <div className="flex items-center gap-2">
-            {['pending', 'rejected'].includes(p.status) && (
+            {phase === 'open' && ['pending', 'rejected'].includes(p.status) && (
               <button
                 onClick={e => { e.stopPropagation(); setShowEdit(true) }}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-80"
@@ -712,7 +715,7 @@ export default function DetailModal({ pengajuan: p, onClose, showActions = false
           )}
 
           {/* Action buttons */}
-          {showActions && (
+          {showActions && canAct && (
             <div className="pt-2 space-y-3" style={{ borderTop: '1px solid var(--border-soft)' }}>
               {userRole === 'manager' && p.status === 'pending' && (
                 <div className="space-y-3">

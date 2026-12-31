@@ -10,6 +10,7 @@ import { Plus, Trash2, CheckCircle, Upload, X, Image as ImageIcon, FileText } fr
 import Img from 'next/image'
 import { ACCENT, MAX_UPLOAD_SIZE, ALLOWED_MIME_TYPES, LIMIT_UPLOAD } from '@/lib/constants'
 import { Field } from '@/components/ui/Helpers'
+import { getPhase } from '@/lib/freeze'
 
 const emptyItem = (): PengajuanItem => ({ nama_barang: '', jumlah: 1, satuan: '', harga: 0, total: 0 })
 
@@ -27,6 +28,9 @@ function PengajuanSection({ title, children }: { title: string; children: React.
 
 export default function PengajuanPage() {
   const router = useRouter()
+  useEffect(() => {
+    if (getPhase() !== 'open') router.replace('/dashboard')
+  }, [router])
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [loading, setLoading] = useState(false)
