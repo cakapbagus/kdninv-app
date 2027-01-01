@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { Eye, EyeOff, FileText, Loader2, KeyRound } from 'lucide-react'
 import { ACCENT } from '@/lib/constants'
 import InstallPWA from '@/components/InstallPWA'
+import NewSiteBanner from '@/components/NewSiteBanner'
 import { startAuthentication } from '@simplewebauthn/browser'
 import Script from 'next/script'
 
@@ -223,6 +224,9 @@ export default function LoginPage() {
               Sistem Pengajuan Nota
             </p>
           </div>
+
+          {/* Info Site Anggaran Baru */}
+          <NewSiteBanner variant="card" />
 
           {/* Card */}
           <div className="glass rounded-2xl p-7 animate-fadeInUp stagger-1">

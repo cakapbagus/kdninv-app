@@ -4,6 +4,7 @@ import { sql } from '@/lib/db'
 import Sidebar from '@/components/Sidebar'
 import type { Profile } from '@/types'
 import FreezeBanner from '@/components/FreezeBanner'
+import NewSiteBanner from '@/components/NewSiteBanner'
 import { FREEZE_AT, HARD_FREEZE_AT, WARNING_DAYS, getPhase } from '@/lib/freeze'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen" style={{ background: 'var(--bg-page)' }}>
       <Sidebar profile={profile} />
       <main className="flex-1 pt-16 lg:pt-0 min-h-screen overflow-x-hidden">
+        <NewSiteBanner variant="banner" />
         <FreezeBanner
           serverNow={nowDate.getTime()}
           freezeAt={FREEZE_AT.getTime()}
